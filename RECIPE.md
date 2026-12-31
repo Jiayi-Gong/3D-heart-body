@@ -42,7 +42,7 @@ For an AI agent (or a person) with Python and Blender. It is how the heart here 
 
 ## Rules worth keeping
 
-- Check sizes against published measurements, in code. A body that looked roughly right was wrong in 15 of 22 sizes until it was measured (`check()` in `source/body.py`).
+- Check sizes against published measurements, in code. A body that looked roughly right was wrong in 13 of 22 sizes until it was measured (`check()` in `source/body.py`).
 
 - Preview at about 800 pixels and 20 samples, with the denoiser on. Go large only at the end.
 - Keep each part separate and named, so that it can be hidden, coloured or moved.
