@@ -2,14 +2,15 @@
 
 Front view: placed on a 550 x 800 grid from an illustrated reference of the heart after bypass surgery. Both grafts are left out.
 X runs left to right as you look at it, Y runs down, "out" is towards you, all in grid units; U turns them into centimetres.
+The left main artery, the LAD, the circumflex and their branches come from a real angiogram, wrapped on to this heart (arteries.json).
 Every "out" (depth) value is an ESTIMATE, and so is everything that the drawing hides: the back, the left atrium, the descending aorta.
 
     <blender python> build.py view --out DIR [--shots front,left,right,back] [--size 700] [--samples 40] [--save heart.blend]
 """
-import argparse, math, os, sys
+import argparse, json, math, os, sys
 import bpy, bmesh
 import numpy as np
-from mathutils import Vector, noise
+from mathutils import Euler, Vector, noise
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
@@ -69,6 +70,45 @@ VEINS = {
 }
 # fat lies in the grooves: the way along, and how far it reaches either side
 FAT = [(ARTERIES["rca"][2], 25), ([(245,352),(270,368),(300,372),(345,380),(365,400)], 17), (ARTERIES["lad"][2][:-2], 25), (ARTERIES["circumflex"][2], 17), (ARTERIES["diagonal"][2][:5], 15), (ARTERIES["rca_marginal"][2][:6], 17), (ARTERIES["rv_branch"][2][:4], 13), (VEINS["front"][2], 10), (ARTERIES["lad_right"][2][:4], 9)]
+
+
+TRACED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "arteries.json")       # the left arteries of a real angiogram (trace_xray.py), and the camera from which our heart fits it
+FROM_DRAWING = ("lad", "circumflex", "lad_right", "lad_right_b", "diagonal", "diagonal_b", "lad_low")                 # what they take the place of
+WIDER = 1.3                                 # E: our heart is a little smaller than the patient's, so its arteries are drawn wider than the picture's scale gives
+
+
+class Xray:
+    """Places in the angiogram, 512 x 512, put on to the heart: seen from the angiogram's own camera, on the near side or on the far side of the heart."""
+    def __init__(self, t):
+        self.d = json.load(open(TRACED)); v = self.d["view"]; self.t, self.s, self.dx, self.dy = t, v["px_per_cm"], v["dx"], v["dy"]
+        self.turn = Euler((0, math.radians(v["roll"]), 0)).to_matrix() @ Euler((math.radians(-v["tilt"]), 0, 0)).to_matrix() @ Euler((0, 0, math.radians(-v["turn"]))).to_matrix(); self.back = self.turn.transposed()
+
+    def at(self, q, depth): return self.back @ Vector(((q[0] - 256 - self.dx) / self.s, depth, (256 - q[1] - self.dy) / self.s))
+
+    def depth(self, q, far=False):
+        h = self.t.ray_cast(self.at(q, 30 if far else -30), self.back @ Vector((0, -1 if far else 1, 0)))[0]; return (self.turn @ h).y if h else None
+
+    def line(self, name):
+        """Points in cm and half widths."""
+        m, b = self.d["main"], self.d["branches"]; i0, i1 = m["narrowing"]
+        fork = min(range(len(m["xy"])), key=lambda i: math.dist(m["xy"][i], b["circumflex"]["xy"][0])); root = -.4                          # E: the depth of the aorta's root
+        if name in ("left_main", "lad"):
+            part = slice(0, fork + 1) if name == "left_main" else slice(fork, None); xy, r = m["xy"][part][::4], list(m["r"][part])[::4]
+            if name == "left_main": r = [6.4] * len(r)                       # the measured width is not to be trusted here: the catheter and its spill lie beside it
+            deep = fill([self.depth(q) for q in xy])
+            if name == "left_main": deep = [root + (deep[-1] - root) * k / (len(xy) - 1) for k in range(len(xy))]
+        else:
+            xy, r = b[name]["xy"], list(b[name]["r"]); far = name.startswith(("circumflex", "marginal")); deep = fill([self.depth(q, far) for q in xy])
+            if name == "circumflex": near = self.depth(b["circumflex"]["xy"][0]); end = fill([self.depth(q, True) for q in b["marginal_1"]["xy"]])[0]; deep = [near + (end - near) * ease(k / (len(xy) - 1), 0, 1) for k in range(len(xy))]
+            if name.startswith("septal"): deep = [d + 1.6 * k / (len(xy) - 1) for k, d in enumerate(deep)]                                    # these dive into the wall between the two sides
+        for _ in range(6): deep = [deep[0]] + [(u + 2 * v + w) / 4 for u, v, w in zip(deep, deep[1:], deep[2:])] + [deep[-1]]; r = [r[0]] + [(u + 2 * v + w) / 4 for u, v, w in zip(r, r[1:], r[2:])] + [r[-1]]
+        r = [q / self.s * WIDER for q in r]; sink = -.3 if name.startswith(("circumflex", "marginal")) else .3
+        return [self.at(q, d - sink * w) for q, d, w in zip(xy, deep, r)], r
+
+
+def fill(v):
+    """Gaps filled from their neighbours."""
+    k = [i for i, q in enumerate(v) if q is not None]; return [float(np.interp(i, k, [v[j] for j in k])) for i in range(len(v))]
 
 
 def ease(f, a, b): t = min(1, max(0, (f - a) / (b - a))); return t * t * (3 - 2 * t)
@@ -155,13 +195,15 @@ def fibres(cos):
     return out
 
 
-def dress(ob, name):
+def dress(ob, name, real=None):
     """Fat in the grooves, and an uneven surface. The amount of fat is kept on the mesh for the colour."""
     me = ob.data; cos = [v.co.copy() for v in me.vertices]; ns = [v.normal.copy() for v in me.vertices]; fats, move = [], []      # read all, then write all: a write in the loop makes Blender redo every normal
     if name == "ventricles":
         attribute(ob, "fibre", fibres(cos), "FLOAT_VECTOR"); t = tree([ob]); near = []
-        for line, w in FAT:                 # distance to the line where it lies on the surface, so that fat does not smear round the sides
+        for line, w in ([(l, w) for l, w in FAT if l not in [ARTERIES[n][2] for n in FROM_DRAWING] and l != ARTERIES["lad"][2][:-2] and l != ARTERIES["diagonal"][2][:5] and l != ARTERIES["lad_right"][2][:4]] if real else FAT):                 # distance to the line where it lies on the surface, so that fat does not smear round the sides
             pts = [h for q in spline([(x, y, 0) for x, y in line], 12) if (h := t.ray_cast(Vector((W(q.x, q.y, 0).x, -30, W(q.x, q.y, 0).z)), Vector((0, 1, 0)))[0])]; k = KDTree(len(pts)); [k.insert(q, i) for i, q in enumerate(pts)]; k.balance(); near.append((k, w * U))
+        for n, w in (("lad", .66), ("circumflex", .5), ("marginal_1", .4), ("diagonal_2", .3), ("diagonal_1", .3)) if real else ():
+            pts = real.line(n)[0]; pts = pts[:len(pts) if n == "lad" else len(pts) * 2 // 3]; k = KDTree(len(pts)); [k.insert(q, i) for i, q in enumerate(pts)]; k.balance(); near.append((k, w))
     for q, n in zip(cos, ns):
         f = 0.; bump = .035 * noise.noise(q * .9) + .012 * noise.noise(q * 3)
         if name == "ventricles":
@@ -242,9 +284,13 @@ def palette():
                 coronary=tissue("coronary", "a11c15", "c43428", bump=.04, rough=.34), cardiac_vein=tissue("cardiac_vein", "35496e", "566f97", bump=.04, rough=.34))
 
 
-def build():
-    m = palette(); p = {}
-    for n in CHAMBERS: p[n] = chamber(n, m["muscle"] if n == "ventricles" else m["atrium"]); dress(p[n], n)
+def build(traced=True):
+    """traced: the left arteries come from the real angiogram, not from the drawing."""
+    m = palette(); p = {}; real = None
+    for n in CHAMBERS:
+        p[n] = chamber(n, m["muscle"] if n == "ventricles" else m["atrium"])
+        if traced and n == "ventricles": real = Xray(tree([p[n]]))
+        dress(p[n], n, real)
     p["left_atrium"] = balls("left_atrium", [(W(X, 368, o), r * U, .8) for X, o, r in ((150, -92, 52), (200, -100, 62), (250, -104, 68), (300, -104, 70), (350, -100, 64), (395, -92, 48))], m["atrium"], .08, 14); dress(p["left_atrium"], "left_atrium")
     root = [n for _, g in FUSE.values() for n in g]
     for n, (c, rows) in BIG.items():
@@ -259,8 +305,17 @@ def build():
     for n in [*FUSE, *(k for k in BIG if k in p)]: attribute(p[n], "join", [1 - ease(heart.find_nearest(v.co)[3], .02, .75) for v in p[n].data.vertices])
     p["fat_front"] = collar("fat_front", rest([(236,362,10),(246,384,17),(260,404,20),(280,414,15),(303,417,11),(326,413,14),(344,403,19),(357,392,17),(366,386,10)], tree([p["ventricles"], p["pulmonary"], p["arteries_great"]])), m["fat"])
     t = tree([p["ventricles"]])
-    for n, s in ARTERIES.items(): p["a_" + n] = surface("a_" + n, s, t, m["coronary"], .45)
-    for n, s in VEINS.items(): p["v_" + n] = surface("v_" + n, s, t, m["cardiac_vein"], .1)
+    if real:
+        real.t = t
+        for n in ("left_main", "lad", *real.d["branches"]): c, w = real.line(n); p["a_" + n] = tube("a_" + n, c, w, m["coronary"], 14)
+        c, w = real.line("lad"); n0 = len(c) * 2 // 5; right = real.back @ Vector((1, 0, 0)); c = [q + right * (.24 + .1 * math.sin(i * .16)) for i, q in enumerate(c)][n0:-14]; c = [h if (h := t.find_nearest(q)[0]) else q for q in c]      # E: the vein that runs beside it, which an angiogram of the arteries does not show
+        k = len(c) - 1; p["v_great"] = tube("v_great", c, [(.115 - .06 * i / k) * (.3 + .7 * ease(i / k, 0, .12)) for i in range(k + 1)], m["cardiac_vein"], 14)
+    for n, s in ARTERIES.items():
+        if real and n in FROM_DRAWING: continue
+        p["a_" + n] = surface("a_" + n, s, t, m["coronary"], .45)
+    for n, s in VEINS.items():
+        if real and n.startswith("great"): continue
+        p["v_" + n] = surface("v_" + n, s, t, m["cardiac_vein"], .1)
     return p
 
 
@@ -276,10 +331,16 @@ def stage(size, samples):
     cam.location = (0, -56, 0); cam.rotation_euler = (math.pi / 2, 0, 0); return hub
 
 
-SHOTS = {"front": 0, "left": 50, "right": -50, "back": 180}
+SHOTS = {"front": 0, "xray": None, "left": 50, "right": -50, "back": 180}
+
+def aim(hub, s):
+    """xray: the angiogram's own camera, framed as the angiogram is."""
+    cam = bpy.context.scene.camera; hub.rotation_euler = (0, 0, math.radians(SHOTS[s] or 0)); cam.location = (0, -56, 0); cam.data.type = "PERSP"
+    if s == "xray": real = Xray(None); hub.matrix_world = real.back.to_4x4(); cam.data.type = "ORTHO"; cam.data.ortho_scale = 512 / real.s; cam.location = (-real.dx / real.s, -56, -real.dy / real.s); bpy.context.scene.render.resolution_x = bpy.context.scene.render.resolution_y
+
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser(); a.add_argument("job", choices=["view"]); a.add_argument("--out", required=True); a.add_argument("--shots", default="front"); a.add_argument("--size", type=int, default=700); a.add_argument("--samples", type=int, default=40); a.add_argument("--save"); a = a.parse_args()
     bpy.ops.wm.read_factory_settings(use_empty=True); parts = build(); hub = stage(a.size, a.samples); print("parts", len(parts), "faces", sum(len(o.data.polygons) for o in parts.values())); os.makedirs(a.out, exist_ok=True)
     if a.save: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.save))
-    for s in a.shots.split(","): hub.rotation_euler = (0, 0, math.radians(SHOTS[s])); bpy.context.scene.render.filepath = os.path.join(os.path.abspath(a.out), s + ".png"); bpy.ops.render.render(write_still=True)
+    for s in a.shots.split(","): aim(hub, s); bpy.context.scene.render.filepath = os.path.join(os.path.abspath(a.out), s + ".png"); bpy.ops.render.render(write_still=True)

@@ -27,12 +27,23 @@ To make pictures of the heart: `python source/build.py view --out previews --sho
 
 ## What to trust, and what not to
 
-- **Front view:** the layout of the chambers, main vessels, heart arteries and veins was placed from an illustrated reference.
+- **Front view:** the layout of the chambers, main vessels, right heart artery and veins was placed from an illustrated reference.
+- **Left heart arteries:** traced from a real heart X-ray (an angiogram) and wrapped on to this heart, with the narrowing at the width we measured. One X-ray is flat, so how far each artery runs round the heart is an estimate. All of them are drawn 1.3 times wider than the picture's scale gives.
 - **Depth, the back, the left atrium and the way of the aorta behind the heart:** estimates.
 - **Size:** an estimate. The ventricles are about 11 cm from top to tip.
 - **The body:** a plain adult man, 175.6 cm tall. Its proportions follow the averages of 4,082 men in the 2012 US Army survey (ANSUR II), who were younger and fitter than most patients. 19 of the 22 sizes we checked are within 6%; the seat, the top of the thigh and the height of the crotch are 7 to 8% under. Muscle shapes, the face and the heart's place in the chest are estimates.
 
-**Not there yet:** arteries, veins and fat on the back; the ligament between the aorta and the lung artery; a narrowed artery; a heartbeat; grafts.
+**Not there yet:** arteries, veins and fat on the back; the ligament between the aorta and the lung artery; a heartbeat; grafts.
+
+## The X-ray
+
+It is not kept here. It is picture `73.png` in the `stenosis/test` part of the ARCADE set, which its makers list as CC0 (free to use):
+
+- the original: [doi.org/10.5281/zenodo.10390295](https://doi.org/10.5281/zenodo.10390295)
+- the copy we read: [huggingface.co/datasets/MedOtter/ARCADE](https://huggingface.co/datasets/MedOtter/ARCADE)
+- the paper: Popov and others, 2024, [doi.org/10.1038/s41597-023-02871-z](https://doi.org/10.1038/s41597-023-02871-z)
+
+`source/trace_xray.py` traces it. `source/arteries.json` holds the result, as numbers only.
 
 ## Licence
 

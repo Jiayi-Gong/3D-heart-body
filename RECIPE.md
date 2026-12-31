@@ -29,6 +29,14 @@ For an AI agent (or a person) with Python and Blender. It is how the heart here 
 9. **Export.** Web files (`.glb`) cannot carry computed colours. Bake the colours on to the points of the surface first, then open the exported file fresh and look at it again.
 10. **A clinician checks it** from several angles before anyone else uses it. Agreeing to the flat picture is not agreeing to the depth.
 
+## Fitting it to a real X-ray
+
+1. Trace each vessel as a line down its middle. Give a few points on each and let the line find the darkest way between them.
+2. Work out from which side the picture was taken. In a heart X-ray, a catheter on the left of the picture means the camera was on the patient's right.
+3. Search for the camera turn, tilt, size and shift at which the model's edge and main artery match the picture.
+4. Send a ray from that camera through each traced point. Where it meets the heart is where the vessel goes. An X-ray sees through the heart, so some vessels belong on the far side.
+5. Look from that same camera: model and X-ray must line up.
+
 ## Faults we met, and the fix
 
 | What we saw | Why | Fix |
