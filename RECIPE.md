@@ -37,6 +37,7 @@ For an AI agent (or a person) with Python and Blender. It is how the heart here 
 | Fat smeared into a sheet round the side | Distance was measured on the flat front view | Measure in 3D, from points on the surface |
 | Muscle looked like wood | Streaks all ran level | Wind the fibres round the organ's long axis |
 | Vessels looked like pipes pushed in | Separate tubes with hard joins | Melt them together, widen the root, blend the colour, pack fat round the join |
+| The arm looked stuck on to the body | Two finished solids were pushed together | Describe each part as a distance from its surface, blend the distances, and only then make one skin (`source/body.py`) |
 | Fat looked like a string of sausages | An even width and evenly spaced lumps | Several sizes of noise on the edge, lower lumps |
 
 ## Rules worth keeping
