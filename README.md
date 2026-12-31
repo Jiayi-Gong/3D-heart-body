@@ -22,6 +22,8 @@ Each chamber, heart artery and heart vein is a separate, named part, so it can b
 
 To make the heart again: `python source/build.py view --out previews --shots front,left,right,back`
 
+**Want to make another organ?** [RECIPE.md](RECIPE.md) is a short guide for you or an AI agent.
+
 ## What to trust, and what not to
 
 - **Front view:** the layout of the chambers, main vessels, heart arteries and veins was placed from an illustrated reference.
