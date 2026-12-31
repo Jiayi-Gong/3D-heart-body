@@ -30,7 +30,7 @@ To make pictures of the heart: `python source/build.py view --out previews --sho
 - **Front view:** the layout of the chambers, main vessels, heart arteries and veins was placed from an illustrated reference.
 - **Depth, the back, the left atrium and the way of the aorta behind the heart:** estimates.
 - **Size:** an estimate. The ventricles are about 11 cm from top to tip.
-- **The body:** a plain, smooth adult figure 172 cm tall. Its sizes, and the heart's place in it, are estimates.
+- **The body:** a plain adult man, 175.6 cm tall. Its proportions follow the averages of 4,082 men in the 2012 US Army survey (ANSUR II), who were younger and fitter than most patients. 19 of the 22 sizes we checked are within 6%; the seat, the top of the thigh and the height of the crotch are 7 to 8% under. Muscle shapes, the face and the heart's place in the chest are estimates.
 
 **Not there yet:** arteries, veins and fat on the back; the ligament between the aorta and the lung artery; a narrowed artery; a heartbeat; grafts.
 
