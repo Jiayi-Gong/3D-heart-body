@@ -35,20 +35,22 @@ def blend(a, b, k):
     h = np.clip(.5 + .5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h)
 
 
+def chain(rows, x, y, z):                        # a smooth line first, then many short cones, so that no ring shows where two meet
+    p = np.array(rows, float); p = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]]); line = [.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d_) * t * t + (3 * b - a - 3 * c + d_) * t ** 3) for a, b, c, d_ in zip(p, p[1:], p[2:], p[3:]) for t in np.arange(0, 1, .125)] + [p[-2]]
+    lo, hi = p[1:-1, :3].min(0) - p[:, 3].max() - 7, p[1:-1, :3].max(0) + p[:, 3].max() + 7; box = np.where((x >= lo[0]) & (x <= hi[0]) & (y >= lo[1]) & (y <= hi[1]) & (z >= lo[2]) & (z <= hi[2])); X, Y, Z = x[box], y[box], z[box]; best = np.full(X.shape, 1e3, np.float32)
+    for p, q in zip(line, line[1:]):
+        v = q[:3] - p[:3]; s = np.clip(((X - p[0]) * v[0] + (Y - p[1]) * v[1] + (Z - p[2]) * v[2]) / (v @ v), 0, 1); best = np.minimum(best, np.sqrt((X - p[0] - s * v[0]) ** 2 + (Y - p[1] - s * v[1]) ** 2 + (Z - p[2] - s * v[2]) ** 2) - (p[3] + s * (q[3] - p[3])))
+    return box, best
+
+
 def field(x, y, z):
     x = np.abs(x); t = np.array(TRUNK, float); fine = np.linspace(t[0, 0], t[-1, 0], 400)
     def smooth(c): v = np.interp(fine, t[:, 0], t[:, c]); w = np.hanning(41); w /= w.sum(); return np.convolve(np.pad(v, 20, mode="edge"), w, "valid")
     a, b, c = (np.interp(z, fine, smooth(i)).astype(np.float32) for i in (1, 2, 3)); n = 2.35
     d = (((x / a) ** n + (np.abs(y - c) / b) ** n) ** (1 / n) - 1) * np.minimum(a, b); d = np.maximum(d, np.maximum(t[0, 0] - z, z - t[-1, 0]))
-    def chain(rows):                        # a smooth line first, then many short cones, so that no ring shows where two meet
-        p = np.array(rows, float); p = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]]); line = [.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d_) * t * t + (3 * b - a - 3 * c + d_) * t ** 3) for a, b, c, d_ in zip(p, p[1:], p[2:], p[3:]) for t in np.arange(0, 1, .125)] + [p[-2]]
-        lo, hi = p[1:-1, :3].min(0) - p[:, 3].max() - 7, p[1:-1, :3].max(0) + p[:, 3].max() + 7; box = np.where((x >= lo[0]) & (x <= hi[0]) & (y >= lo[1]) & (y <= hi[1]) & (z >= lo[2]) & (z <= hi[2])); X, Y, Z = x[box], y[box], z[box]; best = np.full(X.shape, 1e3, np.float32)
-        for p, q in zip(line, line[1:]):
-            v = q[:3] - p[:3]; s = np.clip(((X - p[0]) * v[0] + (Y - p[1]) * v[1] + (Z - p[2]) * v[2]) / (v @ v), 0, 1); best = np.minimum(best, np.sqrt((X - p[0] - s * v[0]) ** 2 + (Y - p[1] - s * v[1]) ** 2 + (Z - p[2] - s * v[2]) ** 2) - (p[3] + s * (q[3] - p[3])))
-        return box, best
     for (cx, cy, cz), (rx, ry, rz), k in LUMPS:
         u = np.sqrt(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + ((z - cz) / rz) ** 2); d = blend(d, (u - 1) * min(rx, ry, rz), k)
-    for rows, k in CHAINS + FINGERS: box, e = chain(rows); d[box] = blend(d[box], e, k)
+    for rows, k in CHAINS + FINGERS: box, e = chain(rows, x, y, z); d[box] = blend(d[box], e, k)
     return np.maximum(d, .3 - z)            # flat soles
 
 

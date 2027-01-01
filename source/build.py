@@ -309,7 +309,7 @@ def build(traced=True):
         real.t = t
         for n in ("left_main", "lad", *real.d["branches"]): c, w = real.line(n); p["a_" + n] = tube("a_" + n, c, w, m["coronary"], 14)
         c, w = real.line("lad"); n0 = len(c) * 2 // 5; right = real.back @ Vector((1, 0, 0)); c = [q + right * (.24 + .1 * math.sin(i * .16)) for i, q in enumerate(c)][n0:-14]; c = [h if (h := t.find_nearest(q)[0]) else q for q in c]      # E: the vein that runs beside it, which an angiogram of the arteries does not show
-        k = len(c) - 1; p["v_great"] = tube("v_great", c, [(.115 - .06 * i / k) * (.3 + .7 * ease(i / k, 0, .12)) for i in range(k + 1)], m["cardiac_vein"], 14)
+        k = len(c) - 1; c = [q + Vector((0, .3 * (1 - ease(i / k, 0, .12)), 0)) for i, q in enumerate(c)]; p["v_great"] = tube("v_great", c, [(.115 - .06 * i / k) * (.3 + .7 * ease(i / k, 0, .12)) for i in range(k + 1)], m["cardiac_vein"], 14)
     for n, s in ARTERIES.items():
         if real and n in FROM_DRAWING: continue
         p["a_" + n] = surface("a_" + n, s, t, m["coronary"], .45)

@@ -1,10 +1,13 @@
 # 3D heart and body
 
-A 3D heart, before bypass surgery, and a see-through body to show it in. Made for patient education films.
+A 3D heart, before and after bypass surgery, with a see-through body, ribs and a heart-lung machine. Made for a patient film about heart bypass surgery, and the code of that film is here too: **[FILM.md](FILM.md) shows how to make it again.**
 
 ![The heart from the front](previews/heart-front.png)
 ![The heart in the see-through chest](previews/heart-in-chest.png)
 ![The heart in the whole body](previews/heart-in-body.png)
+![The heart with both grafts](previews/heart-with-grafts.png)
+![The ribs and breastbone](previews/ribs.png)
+![The heart-lung machine](previews/heart-lung-machine.png)
 
 **Draft. The anatomy has not yet been checked by a clinician.** For teaching and illustration only, not for diagnosis, planning or measurement.
 
@@ -14,8 +17,12 @@ A 3D heart, before bypass surgery, and a see-through body to show it in. Made fo
 |---|---|---|
 | `models/heart.glb` | The heart, with its colours | Most 3D programs and web viewers; Blender |
 | `models/heart-in-body.glb` | The heart inside the see-through body | The same |
+| `models/heart-with-grafts.glb` | The heart after the operation, with both grafts on | Most 3D programs and web viewers; Blender |
+| `models/ribs.glb` | Ribs 1 to 10 and the breastbone, in two halves that can be moved apart | The same |
+| `models/heart-lung-machine.glb` | A plain, unbranded heart-lung machine | The same |
 | `models/heart.blend` | The heart with its full, more detailed surfaces, lights and camera | Blender 5.3 or later |
 | `source/` | The code: `build.py` makes the heart, `body.py` the body, `export.py` the files above | Blender 5.3's Python |
+| `film/` | The film: scene, captions, sound and the files it uses | See [FILM.md](FILM.md) |
 
 To use one, open it on GitHub and press the download button. In Blender, `.glb` files open with File > Import > glTF 2.0.
 
@@ -33,7 +40,7 @@ To make pictures of the heart: `python source/build.py view --out previews --sho
 - **Size:** an estimate. The ventricles are about 11 cm from top to tip.
 - **The body:** a plain adult man, 175.6 cm tall. Its proportions follow the averages of 4,082 men in the 2012 US Army survey (ANSUR II), who were younger and fitter than most patients. 19 of the 22 sizes we checked are within 6%; the seat, the top of the thigh and the height of the crotch are 7 to 8% under. Muscle shapes, the face and the heart's place in the chest are estimates.
 
-**Not there yet:** arteries, veins and fat on the back; the ligament between the aorta and the lung artery; a heartbeat; grafts.
+**Not there yet:** arteries, veins and fat on the back; the ligament between the aorta and the lung artery; a heartbeat.
 
 ## The X-ray
 
