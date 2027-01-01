@@ -5,7 +5,7 @@ code from the models in this repo, apart from one short clip that an AI video mo
 
 **Not here, because they are not ours to give:**
 
-- **The spoken words.** They come from Prof David J McCormack's film, [What happens in heart bypass surgery?](https://www.youtube.com/watch?v=B6lP5Iwesfg). `film/times.json` has the time of each of the 41 lines with the text left blank. Ask him before using his words, or write your own.
+- **The spoken words.** They come from another clip- the current project was an alternative take using 3D assets, [What happens in heart bypass surgery?](https://www.youtube.com/watch?v=B6lP5Iwesfg). `film/times.json` has the time of each of the 41 lines with the text left blank. Seek permission frok original creator on wording.
 - **The X-ray.** See "The X-ray" in the [README](README.md) for the link. Save it as `xray.png`, 512 x 512.
 
 ## Watch it
