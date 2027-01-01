@@ -8,6 +8,16 @@ code from the models in this repo, apart from one short clip that an AI video mo
 - **The spoken words.** They come from Prof David J McCormack's film, [What happens in heart bypass surgery?](https://www.youtube.com/watch?v=B6lP5Iwesfg). `film/times.json` has the time of each of the 41 lines with the text left blank. Ask him before using his words, or write your own.
 - **The X-ray.** See "The X-ray" in the [README](README.md) for the link. Save it as `xray.png`, 512 x 512.
 
+## Watch it
+
+| File | What it is |
+|---|---|
+| [`film/watch/heart-bypass-film-no-words.mp4`](film/watch/heart-bypass-film-no-words.mp4) | The finished film, 3 min 8 s, 1920 x 1080 |
+| [`film/watch/rough-cut-no-words.mp4`](film/watch/rough-cut-no-words.mp4) | The rough cut it grew from, with simple shapes and flat colours. Every movement was settled here before the detailed models were made |
+
+Both have pictures, music and sounds only: no voice, captions or labels. The X-ray at the start is the ARCADE picture named in the README.
+`film/sound/clean_film.py` makes films like these.
+
 ## You need
 
 - Blender 5.3's Python: `pip install bpy==5.3.1` (Python 3.13), and `numpy`, `pillow`, `scipy`, `soundfile`

@@ -7,7 +7,7 @@ F = {k: ImageFont.truetype(find(b), round(z * K)) for k, (b, z) in dict(words=(0
 lines = json.load(open(here + "/times.json"))["lines"]
 #        text, from, to, which side of its point, None = top left corner
 LABELS = [("Real angiogram", 2.2, 7, None), ("Narrowing", 11.9, 16.6, "left"), ("3D shape estimated from one X-ray", 17.8, 27, None), ("Plaque", 29.4, 32.5, "right"), ("Short of blood", 35.5, 37.4, "right"), ("Chest", 60.7, 75.5, "right"), ("Leg", 65.1, 75.5, "farleft"), ("Forearm", 68.3, 75.5, "right"), ("Heart-lung machine", 82.1, 85.5, "over"),
-          ("Still joined here", 93.8, 97.2, "right"), ("2 to 3 mm", 107.8, 111.2, "right"), ("Human hair", 112.4, 119, "left"), ("Clamp", 123.6, 124.9, "right"), ("Second graft (vein)", 135.8, 137.6, "left"), ("Narrowings remain", 137.4, 140, "right"),
+          ("Still joined here", 93.8, 97.2, "right"), ("2 to 3 mm", 107.8, 111.2, "beside"), ("Human hair", 112.4, 119, "left"), ("Clamp", 123.4, 124.5, "right"), ("Second graft (vein)", 135.8, 137.6, "left"), ("Narrowings remain", 137.4, 140, "right"),
           ("Medicines", 140.8, 145.6, None), ("Not smoking", 142.6, 145.6, "below"), ("99 in 100", 150.6, 154.2, "head"), ("Risk is higher with:", 156.4, 164.8, "row"), ("Urgent operation", 156.4, 164.8, "mid"), ("Older age", 158.5, 164.8, "mid"), ("Other illness", 161.4, 164.8, "mid"), ("Such as lung, kidney or diabetes", 161.9, 164.8, "sub"), ("Bleeding", 171.7, 174.0, "right"), ("Stroke", 175.3, 176.7, "right"), ("Wound infection", 177.4, 179.7, "left")]
 
 
@@ -25,7 +25,8 @@ class Pen:
 
 
 # a dot moved on to the thing it names, in 1280 x 720 numbers, and further dots on the same label
-NUDGE = {"Narrowings remain": (7, 21), "Short of blood": (62, -46), "Human hair": (23, 0)}; ALSO = {"Narrowings remain": [(-204, 98)]}
+NUDGE = {"Narrowings remain": (7, 21), "Short of blood": (62, -46), "Human hair": (23, 0)}; ASIDE = {23: 690}          # a caption moved off what it would cover
+ALSO = {"Narrowings remain": [(-204, 98)], "2 to 3 mm": ["2 to 3 mm, graft"]}
 
 
 def fade(t, a, b, d=.35): return max(0., min(1., (t - a) / d, (b - t) / d))
@@ -48,15 +49,16 @@ for n in names:
         x, y, z = m["points"][text]; dx, dy = NUDGE.get(text, (0, 0)); x0, y0 = x * W, (1 - y) * H; x, y = x0 + dx, y0 + dy; tw = d.textlength(text, font=F["label"]) + 18
         if side == "sub": sw = d.textlength(text, font=F["small"]); pill(d, (x - sw / 2 - 6, 49), text, F["small"], k, 6); continue      # over the symbols: under the feet, the spoken words cover them
         if side == "mid": pill(d, (x - tw / 2, 10), text, F["label"], k); continue
-        at = dict(left=(x - 90 - tw, y - 50), farleft=(x - 200 - tw, y - 50), over=(x - 150 - tw, 20), right=(x + 90, y - 50), up=(x + 40, y - 96))[side]; at = (max(20, min(W - tw - 20, at[0])), max(20, min(H - 150, at[1])))
+        at = dict(left=(x - 90 - tw, y - 50), farleft=(x - 200 - tw, y - 50), over=(x - 150 - tw, 20), beside=(x + 230, y - 170), right=(x + 90, y - 50), up=(x + 40, y - 96))[side]; at = (max(20, min(W - tw - 20, at[0])), max(20, min(H - 150, at[1])))
         end = (at[0] + (tw if side in ("left", "farleft", "over") else 0), at[1] + 18)
-        for ax, ay in ALSO.get(text, []): d.line((x0 + ax, y0 + ay, *end), fill=(255, 255, 255, int(210 * k)), width=2); d.ellipse((x0 + ax - 4, y0 + ay - 4, x0 + ax + 4, y0 + ay + 4), fill=(255, 255, 255, int(255 * k)))
+        for more in ALSO.get(text, []):
+            ax, ay = more if isinstance(more, tuple) else (m["points"][more][0] * W - x0, (1 - m["points"][more][1]) * H - y0); d.line((x0 + ax, y0 + ay, *end), fill=(255, 255, 255, int(210 * k)), width=2); d.ellipse((x0 + ax - 4, y0 + ay - 4, x0 + ax + 4, y0 + ay + 4), fill=(255, 255, 255, int(255 * k)))
         d.line((x, y, *end), fill=(255, 255, 255, int(210 * k)), width=2); d.ellipse((x - 4, y - 4, x + 4, y + 4), fill=(255, 255, 255, int(255 * k))); pill(d, at, text, F["label"], k)
     k = fade(t, 0.05, 1.7)
     if k > 0: d.text((W / 2, H / 2), "Heart bypass surgery", font=F["title"], anchor="mm", fill=(255, 255, 255, int(255 * k)))
     for q in lines[1:]:
         k = fade(t, q["start"] - .1, q["end"] + .25, .15) * show
-        if k > 0 and q["text"]: w = d.textlength(q["text"], font=F["words"]); pill(d, ((W - w) / 2 - 12, H - 74), q["text"], F["words"], k, 12)
+        if k > 0 and q["text"]: w = d.textlength(q["text"], font=F["words"]); pill(d, (ASIDE.get(q["line"], (W - w) / 2 - 12), H - 74), q["text"], F["words"], k, 12)
     if not FINAL: d.text((W - 20, 18), f"ROUGH CUT  {m.get('clock', t):04.1f} s", font=F["small"], anchor="ra", fill=(255, 255, 255, 130))
     dark = max(0., min(1., (t - 184.1) / 1.2)); im = Image.blend(im, Image.new("RGB", OUT), dark) if dark else im; p.stdin.write(Image.alpha_composite(im.convert("RGBA"), lay).convert("RGB").tobytes())
 p.stdin.close(); p.wait(); print(len(names), "frames ->", out)

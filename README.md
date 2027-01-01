@@ -11,6 +11,10 @@ A 3D heart, before and after bypass surgery, with a see-through body, ribs and a
 
 **Draft. The anatomy has not yet been checked by a clinician.** For teaching and illustration only, not for diagnosis, planning or measurement.
 
+[![A picture from the film](previews/film.jpg)](film/watch/heart-bypass-film-no-words.mp4)
+
+Watch the film without its words: [finished](film/watch/heart-bypass-film-no-words.mp4) · [rough cut](film/watch/rough-cut-no-words.mp4). Press the download button if GitHub does not play it.
+
 ## Files
 
 | File | What it is | Opens in |
@@ -44,7 +48,7 @@ To make pictures of the heart: `python source/build.py view --out previews --sho
 
 ## The X-ray
 
-It is not kept here. It is picture `73.png` in the `stenosis/test` part of the ARCADE set, which its makers list as CC0 (free to use):
+It is not kept here as a file, though it is seen at the start of the two films. It is picture `73.png` in the `stenosis/test` part of the ARCADE set, which its makers list as CC0 (free to use):
 
 - the original: [doi.org/10.5281/zenodo.10390295](https://doi.org/10.5281/zenodo.10390295)
 - the copy we read: [huggingface.co/datasets/MedOtter/ARCADE](https://huggingface.co/datasets/MedOtter/ARCADE)
